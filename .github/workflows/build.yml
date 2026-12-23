@@ -8,8 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: ${{ runner.temp }}/android-sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,6 +25,7 @@ jobs:
 
       - name: Install Android SDK command-line tools and packages
         run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
           mkdir -p "$ANDROID_HOME/cmdline-tools"
           curl -sSL -o "$RUNNER_TEMP/cmdline-tools.zip" \
             https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
@@ -38,7 +37,9 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
