@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LFP Launcher</string>
+    <string name="search_hint">Search apps...</string>
+    <string name="favorites">FAVORITES</string>
+    <string name="all_apps">ALL APPS</string>
+    <string name="no_results">No results</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="open">Open</string>
+</resources>

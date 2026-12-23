@@ -1,0 +1,5 @@
+// Top-level build file kept minimal.
+// Requires Android Gradle Plugin available in the build environment.
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

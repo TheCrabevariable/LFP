@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.lfp.launcher'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.lfp.launcher"
+        minSdk 21
+        targetSdk 29
+        versionCode 1
+        versionName "1.0"
+
+        // This phone is armeabi-v7a; keeping one ABI keeps the APK small.
+        ndk {
+            abiFilters "armeabi-v7a"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // Intentionally empty: framework-only for low memory/size.
+}
