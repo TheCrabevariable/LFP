@@ -143,10 +143,19 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         buildContent();
+        drawerVisible = !getBool(K_DRAWER_MODE, true);
         applyAppearance();
-        updateDrawerVisibility();
         registerPackageReceiver();
         loadAppsAsync();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (getBool(K_DRAWER_MODE, true)) drawerVisible = false;
+        if (searchView != null) searchView.setText("");
+        hideKeyboard();
+        updateDrawerVisibility();
     }
 
     @Override
@@ -175,7 +184,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (getBool(K_DRAWER_MODE, false) && drawerVisible) {
+        if (getBool(K_DRAWER_MODE, true) && drawerVisible) {
             hideDrawer();
             return;
         }
@@ -379,11 +388,11 @@ public class MainActivity extends Activity {
                     touchStartY = event.getY();
                     break;
                 case android.view.MotionEvent.ACTION_UP:
-                    if (getBool(K_DRAWER_MODE, false) && !drawerVisible) {
+                    if (getBool(K_DRAWER_MODE, true) && !drawerVisible) {
                         float dy = touchStartY - event.getY();
                         boolean fromBottom = touchStartY > root.getHeight() - dp(160);
                         if (fromBottom && dy > dp(35)) showDrawer();
-                    } else if (getBool(K_DRAWER_MODE, false) && drawerVisible) {
+                    } else if (getBool(K_DRAWER_MODE, true) && drawerVisible) {
                         float dy = event.getY() - touchStartY;
                         boolean atTopOfList = (listView.getFirstVisiblePosition() == 0 && gridView.getFirstVisiblePosition() == 0);
                         if (dy > dp(70) && atTopOfList && Math.abs(event.getX() - touchStartX) < dp(80)) {
@@ -397,13 +406,13 @@ public class MainActivity extends Activity {
     }
 
     private void showDrawer() {
-        if (!getBool(K_DRAWER_MODE, false)) return;
+        if (!getBool(K_DRAWER_MODE, true)) return;
         drawerVisible = true;
         updateDrawerVisibility();
     }
 
     private void hideDrawer() {
-        if (!getBool(K_DRAWER_MODE, false)) return;
+        if (!getBool(K_DRAWER_MODE, true)) return;
         drawerVisible = false;
         if (searchView != null) searchView.setText("");
         hideKeyboard();
@@ -411,7 +420,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateDrawerVisibility() {
-        boolean drawerMode = getBool(K_DRAWER_MODE, false);
+        boolean drawerMode = getBool(K_DRAWER_MODE, true);
         boolean showContent = !drawerMode || drawerVisible;
         content.setVisibility(showContent ? View.VISIBLE : View.GONE);
         scrim.setVisibility(showContent ? View.VISIBLE : View.GONE);
@@ -669,7 +678,7 @@ public class MainActivity extends Activity {
 
     private void showSettings() {
         final String[] items = {
-                "Home mode: " + (getBool(K_DRAWER_MODE, false) ? "Wallpaper only (swipe up)" : "Always show apps"),
+                "Home mode: " + (getBool(K_DRAWER_MODE, true) ? "Wallpaper only (swipe up)" : "Always show apps"),
                 "Layout: " + ("grid".equals(prefs.getString(K_LAYOUT, "list")) ? "Grid" : "List"),
                 "Wallpaper dim: " + dimLabel(getInt(K_DIM, 128)),
                 "Theme: " + themeLabel(),
@@ -687,7 +696,7 @@ public class MainActivity extends Activity {
                 .setItems(items, (dialog, which) -> {
                     switch (which) {
                         case 0:
-                            putBool(K_DRAWER_MODE, !getBool(K_DRAWER_MODE, false));
+                            putBool(K_DRAWER_MODE, !getBool(K_DRAWER_MODE, true));
                             drawerVisible = true;
                             applyAppearance();
                             break;

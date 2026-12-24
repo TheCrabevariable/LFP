@@ -18,7 +18,7 @@ Target device context: moto e(7i) power (2 GB RAM, Android 10 / API 29, armeabi-
 - Favorites section (pinned strip in Grid mode, top section in List mode)
 - **List mode:** text-first A-Z list with optional small cached icons
 - **Grid mode:** icon grid with 3/4/5 columns + horizontal favorites strip (no dark boxes behind icons/labels; the wallpaper shows cleanly)
-- **Home mode (optional):** wallpaper-only home screen with a small bottom handle — swipe up from the bottom or tap the handle to reveal the app drawer; tap `▾` or press Back to hide it again
+- **Home mode (default):** wallpaper-only home screen with a small bottom handle — swipe up from the bottom or tap the handle to reveal the app drawer; tap `▾` or press Back to hide it again. Can be switched to "Always show apps" in Settings.
 - Long-press an app: Open / Favorite / App info / Uninstall / Hide
 - **Settings** (tap `⋮` in the header, or long-press empty space):
   - Home mode: Always show apps / Wallpaper only (swipe up)
