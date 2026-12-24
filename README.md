@@ -1,6 +1,6 @@
-# LFP Launcher
+# LFP Launcher v2
 
-A minimal, performance-first Android home screen launcher for low-RAM devices.
+A minimal, configurable, performance-first Android home screen launcher for low-RAM devices.
 
 Target device context: moto e(7i) power (2 GB RAM, Android 10 / API 29, armeabi-v7a, no SIM).
 
@@ -8,37 +8,50 @@ Target device context: moto e(7i) power (2 GB RAM, Android 10 / API 29, armeabi-
 
 - Fast and low memory: no animations, no blur, no widgets, no background services.
 - Framework-only Java app (no AndroidX/Material/Compose).
-- Text-first vertical list with optional small icons.
-- Favorites pinned at top, searchable A-Z app list below.
-- Reversible: install and set as Home app; uninstall to go back.
+- Your wallpaper stays visible behind the launcher, with an adjustable dim scrim.
+- List and Grid layouts, configurable in-app.
+- Reversible: install and set as Home app; uninstall or switch back to stock anytime.
 
-## Features (v1)
+## Features
 
-- Clock + date header
-- Search bar (instant in-memory filter)
-- Favorites section (long-press to add/remove)
-- All apps A-Z list
-- Long-press actions: Open, Add/remove favorite, App info, Uninstall
-- Tap an app to launch
+- Clock + date header (toggleable), search bar (instant in-memory filter)
+- Favorites section (pinned strip in Grid mode, top section in List mode)
+- **List mode:** text-first A-Z list with optional small cached icons
+- **Grid mode:** icon grid with 3/4/5 columns + horizontal favorites strip
+- Long-press an app: Open / Favorite / App info / Uninstall / Hide
+- **Settings** (tap `⋮` in the header, or long-press empty space):
+  - Layout: List / Grid
+  - Wallpaper dim: None / 25% / 50% / 75%
+  - Theme: Dark / Pure black (OLED) / Light
+  - Icons: Off / On
+  - Text size: Small / Medium / Large
+  - Grid columns: 3 / 4 / 5
+  - Clock and Favorites on/off
+  - Hide apps
+  - Presets: Ultra-minimal (text list, no clock/icons), Balanced, Grid home
+  - Restore stock launcher instructions
 
 ## Build
-
-This machine does not include a full Android build toolchain. Build on a machine with:
-- JDK 17+
-- Android SDK (platform 29, build-tools)
-- Gradle
-
-Typical:
 
 ```bash
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Or use an Android build environment / GitHub Actions.
+Uses the Gradle 8.7 wrapper (AGP 8.5.2) and Android SDK platform 34 + build-tools 34.0.0.
+`local.properties` is machine-specific and ignored by git.
 
-## Set as launcher
+## Set as launcher / revert
 
-Install the APK, press Home, and select **LFP Launcher** as the default Home app.
-To revert: Settings -> Apps -> Default apps -> Home app (or uninstall LFP Launcher).
-# LFP
+Install the APK, press Home, and select **LFP Launcher** (or from your PC):
+
+```bash
+adb shell cmd package set-home-activity com.lfp.launcher/.MainActivity
+```
+
+To revert to stock:
+
+```bash
+adb shell cmd package set-home-activity com.android.launcher3
+adb uninstall com.lfp.launcher
+```
