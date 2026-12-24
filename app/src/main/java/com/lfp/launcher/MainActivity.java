@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private static final String K_FAVORITES = "show_favorites";
     private static final String K_TEXT_SIZE = "text_size";    // 0 small, 1 medium, 2 large
     private static final String K_COLUMNS = "grid_columns";   // 3, 4, 5
+    private static final String K_DRAWER_MODE = "drawer_mode"; // wallpaper-only home, swipe up for apps
     private static final String K_FAVORITES_SET = "favorites";
     private static final String K_HIDDEN_SET = "hidden";
 
@@ -81,9 +82,15 @@ public class MainActivity extends Activity {
 
     private FrameLayout root;
     private View scrim;
+    private LinearLayout content;
+    private TextView handleView;
     private TextView clockView;
     private TextView dateView;
     private TextView settingsButton;
+    private TextView hideButton;
+    private boolean drawerVisible = true;
+    private float touchStartX;
+    private float touchStartY;
     private EditText searchView;
     private TextView emptyView;
     private ListView listView;
@@ -137,6 +144,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         buildContent();
         applyAppearance();
+        updateDrawerVisibility();
         registerPackageReceiver();
         loadAppsAsync();
     }
@@ -167,6 +175,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (getBool(K_DRAWER_MODE, false) && drawerVisible) {
+            hideDrawer();
+            return;
+        }
         if (searchView != null && searchView.getText().length() > 0) {
             searchView.setText("");
             return;
@@ -178,7 +190,7 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ UI
 
     private void buildContent() {
-        LinearLayout content = new LinearLayout(this);
+        content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setBackgroundColor(Color.TRANSPARENT);
         root.addView(content, new FrameLayout.LayoutParams(
@@ -211,6 +223,13 @@ public class MainActivity extends Activity {
         settingsButton.setPadding(dp(14), dp(4), dp(14), dp(4));
         settingsButton.setOnClickListener(v -> showSettings());
         header.addView(settingsButton);
+
+        hideButton = new TextView(this);
+        hideButton.setText("▾");
+        hideButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        hideButton.setPadding(dp(6), dp(4), dp(10), dp(4));
+        hideButton.setOnClickListener(v -> hideDrawer());
+        header.addView(hideButton);
 
         content.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -329,6 +348,81 @@ public class MainActivity extends Activity {
         content.setOnClickListener(v -> {
             if (query.length() > 0) searchView.setText("");
         });
+
+        // Bottom handle: tap or swipe up from bottom to open the app drawer
+        handleView = new TextView(this);
+        handleView.setText("▲");
+        handleView.setGravity(Gravity.CENTER);
+        handleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        handleView.setBackgroundColor(Color.argb(90, 0, 0, 0));
+        handleView.setPadding(0, dp(8), 0, dp(14));
+        handleView.setOnClickListener(v -> showDrawer());
+        handleView.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                touchStartY = event.getY();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                if (touchStartY - event.getY() > dp(20)) {
+                    showDrawer();
+                    return true;
+                }
+            }
+            return false;
+        });
+        FrameLayout.LayoutParams handleLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        root.addView(handleView, handleLp);
+
+        root.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    touchStartX = event.getX();
+                    touchStartY = event.getY();
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                    if (getBool(K_DRAWER_MODE, false) && !drawerVisible) {
+                        float dy = touchStartY - event.getY();
+                        boolean fromBottom = touchStartY > root.getHeight() - dp(160);
+                        if (fromBottom && dy > dp(35)) showDrawer();
+                    } else if (getBool(K_DRAWER_MODE, false) && drawerVisible) {
+                        float dy = event.getY() - touchStartY;
+                        boolean atTopOfList = (listView.getFirstVisiblePosition() == 0 && gridView.getFirstVisiblePosition() == 0);
+                        if (dy > dp(70) && atTopOfList && Math.abs(event.getX() - touchStartX) < dp(80)) {
+                            hideDrawer();
+                        }
+                    }
+                    break;
+            }
+            return false; // never consume; ListView/GridView scrolling still works
+        });
+    }
+
+    private void showDrawer() {
+        if (!getBool(K_DRAWER_MODE, false)) return;
+        drawerVisible = true;
+        updateDrawerVisibility();
+    }
+
+    private void hideDrawer() {
+        if (!getBool(K_DRAWER_MODE, false)) return;
+        drawerVisible = false;
+        if (searchView != null) searchView.setText("");
+        hideKeyboard();
+        updateDrawerVisibility();
+    }
+
+    private void updateDrawerVisibility() {
+        boolean drawerMode = getBool(K_DRAWER_MODE, false);
+        boolean showContent = !drawerMode || drawerVisible;
+        content.setVisibility(showContent ? View.VISIBLE : View.GONE);
+        scrim.setVisibility(showContent ? View.VISIBLE : View.GONE);
+        handleView.setVisibility(drawerMode && !drawerVisible ? View.VISIBLE : View.GONE);
+        hideButton.setVisibility(drawerMode ? View.VISIBLE : View.GONE);
+        if (showContent && getBool(K_CLOCK, true)) {
+            handler.removeCallbacks(clockTick);
+            handler.post(clockTick);
+        } else {
+            handler.removeCallbacks(clockTick);
+        }
     }
 
     private void applyAppearance() {
@@ -351,6 +445,8 @@ public class MainActivity extends Activity {
         clockView.setTextColor(textColor);
         dateView.setTextColor(mutedColor);
         settingsButton.setTextColor(mutedColor);
+        hideButton.setTextColor(mutedColor);
+        handleView.setTextColor(light ? Color.rgb(60, 60, 60) : Color.rgb(230, 230, 230));
         searchView.setTextColor(textColor);
         searchView.setHintTextColor(mutedColor);
         searchView.setBackgroundColor(searchBg);
@@ -378,6 +474,7 @@ public class MainActivity extends Activity {
         gridAdapter.notifyDataSetChanged();
         favoriteStripAdapter.populate(favoritesRow);
         rebuildRows();
+        updateDrawerVisibility();
     }
 
     private void updateClock() {
@@ -572,6 +669,7 @@ public class MainActivity extends Activity {
 
     private void showSettings() {
         final String[] items = {
+                "Home mode: " + (getBool(K_DRAWER_MODE, false) ? "Wallpaper only (swipe up)" : "Always show apps"),
                 "Layout: " + ("grid".equals(prefs.getString(K_LAYOUT, "list")) ? "Grid" : "List"),
                 "Wallpaper dim: " + dimLabel(getInt(K_DIM, 128)),
                 "Theme: " + themeLabel(),
@@ -588,23 +686,28 @@ public class MainActivity extends Activity {
                 .setTitle("LFP Settings")
                 .setItems(items, (dialog, which) -> {
                     switch (which) {
-                        case 0: chooseLayout(); break;
-                        case 1: chooseDim(); break;
-                        case 2: chooseTheme(); break;
-                        case 3: chooseIcons(); break;
-                        case 4: chooseTextSize(); break;
-                        case 5: chooseColumns(); break;
-                        case 6:
+                        case 0:
+                            putBool(K_DRAWER_MODE, !getBool(K_DRAWER_MODE, false));
+                            drawerVisible = true;
+                            applyAppearance();
+                            break;
+                        case 1: chooseLayout(); break;
+                        case 2: chooseDim(); break;
+                        case 3: chooseTheme(); break;
+                        case 4: chooseIcons(); break;
+                        case 5: chooseTextSize(); break;
+                        case 6: chooseColumns(); break;
+                        case 7:
                             putBool(K_CLOCK, !getBool(K_CLOCK, true));
                             applyAppearance();
                             break;
-                        case 7:
+                        case 8:
                             putBool(K_FAVORITES, !getBool(K_FAVORITES, true));
                             applyAppearance();
                             break;
-                        case 8: chooseHiddenApps(); break;
-                        case 9: choosePreset(); break;
-                        case 10: showRestoreInfo(); break;
+                        case 9: chooseHiddenApps(); break;
+                        case 10: choosePreset(); break;
+                        case 11: showRestoreInfo(); break;
                     }
                 })
                 .setNegativeButton("Close", null)
@@ -701,34 +804,48 @@ public class MainActivity extends Activity {
 
     private void choosePreset() {
         final String[] opts = {
+                "Wallpaper only (swipe up for apps)",
                 "Ultra-minimal (text list, no clock/icons)",
-                "Balanced (current default)",
+                "Balanced (list + clock + favorites)",
                 "Grid home (wallpaper + icons)"
         };
         singleChoice("Presets", opts, -1, idx -> {
             SharedPreferences.Editor e = prefs.edit();
             if (idx == 0) {
-                e.putString(K_LAYOUT, "list");
-                e.putBoolean(K_ICONS, false);
-                e.putBoolean(K_CLOCK, false);
-                e.putBoolean(K_FAVORITES, false);
-                e.putInt(K_DIM, 192);
-                e.putInt(K_TEXT_SIZE, 0);
-            } else if (idx == 1) {
-                e.putString(K_LAYOUT, "list");
-                e.putBoolean(K_ICONS, false);
-                e.putBoolean(K_CLOCK, true);
-                e.putBoolean(K_FAVORITES, true);
-                e.putInt(K_DIM, 128);
-                e.putInt(K_TEXT_SIZE, 1);
-            } else {
+                e.putBoolean(K_DRAWER_MODE, true);
                 e.putString(K_LAYOUT, "grid");
                 e.putBoolean(K_ICONS, true);
                 e.putBoolean(K_CLOCK, true);
                 e.putBoolean(K_FAVORITES, true);
-                e.putInt(K_COLUMNS, 4);
                 e.putInt(K_DIM, 128);
                 e.putInt(K_TEXT_SIZE, 1);
+                drawerVisible = false;
+            } else {
+                e.putBoolean(K_DRAWER_MODE, false);
+                drawerVisible = true;
+                if (idx == 1) {
+                    e.putString(K_LAYOUT, "list");
+                    e.putBoolean(K_ICONS, false);
+                    e.putBoolean(K_CLOCK, false);
+                    e.putBoolean(K_FAVORITES, false);
+                    e.putInt(K_DIM, 192);
+                    e.putInt(K_TEXT_SIZE, 0);
+                } else if (idx == 2) {
+                    e.putString(K_LAYOUT, "list");
+                    e.putBoolean(K_ICONS, false);
+                    e.putBoolean(K_CLOCK, true);
+                    e.putBoolean(K_FAVORITES, true);
+                    e.putInt(K_DIM, 128);
+                    e.putInt(K_TEXT_SIZE, 1);
+                } else {
+                    e.putString(K_LAYOUT, "grid");
+                    e.putBoolean(K_ICONS, true);
+                    e.putBoolean(K_CLOCK, true);
+                    e.putBoolean(K_FAVORITES, true);
+                    e.putInt(K_COLUMNS, 4);
+                    e.putInt(K_DIM, 128);
+                    e.putInt(K_TEXT_SIZE, 1);
+                }
             }
             e.apply();
             applyAppearance();
@@ -1012,7 +1129,7 @@ public class MainActivity extends Activity {
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setPadding(dp(4), dp(10), dp(4), dp(10));
-                cell.setBackgroundColor(cardColor());
+                cell.setBackgroundColor(Color.TRANSPARENT);
 
                 ImageView icon = new ImageView(MainActivity.this);
                 cell.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
@@ -1064,7 +1181,7 @@ public class MainActivity extends Activity {
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setPadding(dp(8), dp(8), dp(8), dp(8));
-                cell.setBackgroundColor(cardColor());
+                cell.setBackgroundColor(Color.TRANSPARENT);
                 ImageView icon = new ImageView(MainActivity.this);
                 cell.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
                 TextView title = new TextView(MainActivity.this);

@@ -17,18 +17,20 @@ Target device context: moto e(7i) power (2 GB RAM, Android 10 / API 29, armeabi-
 - Clock + date header (toggleable), search bar (instant in-memory filter)
 - Favorites section (pinned strip in Grid mode, top section in List mode)
 - **List mode:** text-first A-Z list with optional small cached icons
-- **Grid mode:** icon grid with 3/4/5 columns + horizontal favorites strip
+- **Grid mode:** icon grid with 3/4/5 columns + horizontal favorites strip (no dark boxes behind icons/labels; the wallpaper shows cleanly)
+- **Home mode (optional):** wallpaper-only home screen with a small bottom handle — swipe up from the bottom or tap the handle to reveal the app drawer; tap `▾` or press Back to hide it again
 - Long-press an app: Open / Favorite / App info / Uninstall / Hide
 - **Settings** (tap `⋮` in the header, or long-press empty space):
+  - Home mode: Always show apps / Wallpaper only (swipe up)
   - Layout: List / Grid
-  - Wallpaper dim: None / 25% / 50% / 75%
+  - Wallpaper dim: None / 25% / 50% / 75% (only applies when the app list is visible)
   - Theme: Dark / Pure black (OLED) / Light
   - Icons: Off / On
   - Text size: Small / Medium / Large
   - Grid columns: 3 / 4 / 5
   - Clock and Favorites on/off
   - Hide apps
-  - Presets: Ultra-minimal (text list, no clock/icons), Balanced, Grid home
+  - Presets: Wallpaper only, Ultra-minimal, Balanced, Grid home
   - Restore stock launcher instructions
 
 ## Build
