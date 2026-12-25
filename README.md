@@ -12,6 +12,12 @@ Target device context: moto e(7i) power (2 GB RAM, Android 10 / API 29, armeabi-
 - List and Grid layouts, configurable in-app.
 - Reversible: install and set as Home app; uninstall or switch back to stock anytime.
 
+## Preview
+
+<img width="360" height="800" alt="image" src="https://github.com/user-attachments/assets/fa0ac4fd-617c-4556-8625-edefa7aa06dd" />
+
+<img width="360" height="800" alt="image" src="https://github.com/user-attachments/assets/d63833de-2bf6-4f18-a739-909bf0d2ab58" />
+
 ## Features
 
 - Clock + date header (toggleable), search bar (instant in-memory filter)
